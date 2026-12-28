@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MUHIB INNOVATIONS | Smart Attendance</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d31;--panel2:#17243b;--text:#edf4ff;--muted:#9aabc4;--blue:#2584ff;--green:#19b879;--red:#ef5262;--line:#263650}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#08111f,#101d33);font-family:Arial,sans-serif;color:var(--text);min-height:100vh}
+header{padding:22px 5%;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:22px;font-weight:800;letter-spacing:1px}.brand span{color:#55a3ff}.sub{color:var(--muted);font-size:12px;margin-top:5px}
+main{max-width:1180px;margin:26px auto;padding:0 16px}.grid{display:grid;grid-template-columns:380px 1fr;gap:18px}
+.card{background:rgba(18,29,49,.97);border:1px solid var(--line);border-radius:16px;padding:19px;box-shadow:0 12px 30px #0003}
+h2{font-size:17px;margin:0 0 15px}label{display:block;color:var(--muted);font-size:12px;margin:12px 0 6px}
+input{width:100%;padding:11px;border-radius:9px;border:1px solid #344965;background:#0b1526;color:white;outline:none}
+button{border:0;border-radius:9px;padding:11px 13px;color:white;font-weight:700;cursor:pointer;background:var(--blue)}
+button:disabled{opacity:.4;cursor:not-allowed}.btnrow{display:flex;gap:9px;margin-top:12px}.btnrow button{flex:1}
+.checkin{background:var(--green)}.checkout{background:var(--red)}.secondary{background:#30445f}.small{padding:7px 10px;font-size:12px}
+.camera{margin-top:14px;background:#08111f;border:1px solid var(--line);border-radius:12px;padding:10px}
+video{width:100%;display:block;aspect-ratio:4/3;object-fit:cover;background:#050a12;border-radius:8px}
+.camera-actions{display:flex;gap:8px;margin-top:9px}.camera-actions button{flex:1}
+#photoStatus,#message{font-size:12px;line-height:1.45;margin-top:9px;min-height:16px;color:#80baff}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:15px}.stat{background:var(--panel2);padding:12px;border-radius:11px}.stat b{display:block;font-size:22px}.stat span{color:var(--muted);font-size:10px}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:12px}th{color:var(--muted);font-weight:600}
+.pill{display:inline-block;padding:5px 8px;border-radius:20px;font-size:10px;font-weight:800}.working{background:#123e34;color:#5af0b4}.completed{background:#17345b;color:#80baff}.idle{background:#3b3440;color:#d5c5df}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px;flex-wrap:wrap}
+.admin{margin-top:18px}.adminrow{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end}.danger-zone{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.delete-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.delete-box{background:var(--panel2);padding:12px;border-radius:10px}.delete-box button{width:100%;margin-top:9px;background:var(--red)}.delete-box input{margin-top:5px}.delete-note{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0 12px}
+.photo-link{color:#83baff;text-decoration:underline;cursor:pointer;background:none;padding:0;font-size:12px}
+footer{text-align:center;color:#71839e;font-size:11px;padding:24px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.adminrow{grid-template-columns:1fr 1fr}.adminrow button{grid-column:span 2}.delete-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){header{padding:17px}.stats{grid-template-columns:1fr 1fr}.adminrow{grid-template-columns:1fr}.adminrow button{grid-column:auto}.camera-actions{flex-direction:column}.delete-grid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><div><div class="brand">MUHIB <span>INNOVATIONS</span></div><div class="sub">SMART EMPLOYEE ATTENDANCE SYSTEM</div></div><div id="today" class="sub"></div></header>
+<main>
+<div class="grid">
+<section class="card">
+<h2>Employee Check In / Check Out</h2>
+<label for="empId">Employee ID</label><input id="empId" placeholder="Enter your employee ID" autocomplete="off">
+<label for="pin">Personal PIN</label><input id="pin" type="password" placeholder="Enter your PIN">
+<div class="camera">
+ <video id="video" autoplay playsinline muted></video>
+ <div class="camera-actions"><button id="startCamera" class="secondary">START CAMERA</button><button id="captureBtn">CAPTURE LIVE PHOTO</button></div>
+ <div id="photoStatus">Camera photo required for each check-in and check-out. Gallery uploads are not accepted.</div>
+ <canvas id="canvas" hidden></canvas>
+</div>
+<div class="btnrow"><button class="checkin" id="inBtn" disabled>CHECK IN</button><button class="checkout" id="outBtn" disabled>CHECK OUT</button></div>
+<div id="message"></div>
+<p class="note">Take a fresh camera photo immediately before each attendance action. One photo can be used for only one action. The system records the photo with its timestamp.</p>
+</section>
+<section class="card">
+<div class="sectionhead"><h2>Today's Attendance</h2><button class="secondary small" id="refreshBtn">REFRESH</button></div>
+<div class="stats"><div class="stat"><b id="totalCount">0</b><span>EMPLOYEES</span></div><div class="stat"><b id="workingCount">0</b><span>WORKING NOW</span></div><div class="stat"><b id="doneCount">0</b><span>COMPLETED</span></div></div>
+<div class="tablewrap"><table><thead><tr><th>Employee</th><th>Start Time</th><th>Start Photo</th><th>End Time</th><th>End Photo</th><th>Duration</th><th>Status</th></tr></thead><tbody id="attendanceRows"></tbody></table></div>
+</section></div>
+<section class="card admin"><div class="sectionhead"><h2>Employee Management</h2><span class="sub">Admin area · Demo version</span></div>
+<div class="adminrow"><div><label for="newId">Employee ID</label><input id="newId" placeholder="e.g. 102"></div><div><label for="newName">Employee Name</label><input id="newName" placeholder="Full name"></div><div><label for="newPin">Create PIN</label><input id="newPin" placeholder="4+ digits" type="password"></div><button id="addBtn">ADD EMPLOYEE</button></div>
+<p class="note">Employees without a check-in appear as NOT CHECKED IN. No fixed start or automatic absence time is used. Starter logins: 101 / PIN 1234 and 102 / PIN 2580.</p>
+<div class="danger-zone">
+ <h2>Attendance Data Management</h2>
+ <p class="delete-note">Delete attendance records by day, month, year, or all dates. Employee ID, Name, and PIN will remain محفوظ ( محفوظ ). Admin PIN is required.</p>
+ <label for="adminPin">Admin PIN</label><input id="adminPin" type="password" placeholder="Enter admin PIN" autocomplete="off">
+ <div class="delete-grid">
+  <div class="delete-box"><label for="deleteDay">Delete One Day</label><input id="deleteDay" type="date"><button id="deleteDayBtn">DELETE DAY DATA</button></div>
+  <div class="delete-box"><label for="deleteMonth">Delete Month</label><input id="deleteMonth" type="month"><button id="deleteMonthBtn">DELETE MONTH DATA</button></div>
+  <div class="delete-box"><label for="deleteYear">Delete Year</label><input id="deleteYear" type="number" min="2000" max="2100" placeholder="e.g. 2026"><button id="deleteYearBtn">DELETE YEAR DATA</button></div>
+  <div class="delete-box"><label>All Attendance</label><p class="delete-note">Delete every attendance record from this browser.</p><button id="deleteAllBtn">DELETE ALL DATA</button></div>
+ </div>
+ <p class="delete-note">Demo security: default Admin PIN is 9999. Change ADMIN_PIN in the website code before real use. Browser-only PIN protection is not secure for production.</p>
+</div></section>
+</main><footer>MUHIB INNOVATIONS · WARNING: All employee and attendance data is cleared whenever this page is refreshed or reopened.</footer>
+<script>
+const KEY='muhib_attendance_camera_v4_reset_on_reload';
+const ADMIN_PIN='9999'; // Change this before using the demo website
+// User-requested reset policy: clear all saved employee and attendance data
+// whenever this page is freshly loaded or the browser page is refreshed.
+try { localStorage.removeItem(KEY); } catch (e) {}
+let db={employees:[],days:{}};
+try { localStorage.setItem(KEY,JSON.stringify(db)); } catch (e) {}
+let stream=null, freshPhoto=null, photoCapturedAt=0;
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){alert('Browser storage is full. Remove older demo records or use smaller photo resolution.');return false}}
+const todayKey=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function day(){let k=todayKey();if(!db.days[k])db.days[k]={};return db.days[k]}
+function timeText(v){return v?new Date(v).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—'}
+function duration(a,b){let ms=Math.max(0,(b?new Date(b):new Date())-new Date(a));return Math.floor(ms/3600000)+'h '+Math.floor(ms%3600000/60000)+'m'}
+function say(t,ok=true){$('message').textContent=t;$('message').style.color=ok?'#80baff':'#ff8994'}
+function resetPhoto(){freshPhoto=null;photoCapturedAt=0;$('inBtn').disabled=true;$('outBtn').disabled=true;$('photoStatus').textContent='No unused photo captured. Capture a new live photo for the next action.'}
+async function startCamera(){
+ try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost.');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});$('video').srcObject=stream;$('photoStatus').textContent='Camera ready. Capture a fresh photo.'}
+ catch(e){say('Camera could not start. Allow camera permission and open this page on localhost or HTTPS. '+e.message,false)}
+}
+$('startCamera').onclick=startCamera;
+$('captureBtn').onclick=()=>{
+ if(!stream||!stream.active)return say('Start the camera first.',false);
+ const v=$('video'),c=$('canvas');if(!v.videoWidth)return say('Wait until the camera image appears.',false);
+ c.width=480;c.height=Math.round(480*v.videoHeight/v.videoWidth);
+ const ctx=c.getContext('2d');ctx.drawImage(v,0,0,c.width,c.height);
+ freshPhoto=c.toDataURL('image/jpeg',0.65);photoCapturedAt=Date.now();
+ $('photoStatus').textContent='Fresh photo captured at '+timeText(new Date(photoCapturedAt).toISOString())+'. Use it now; it expires in 60 seconds.';
+ $('inBtn').disabled=false;$('outBtn').disabled=false;say('Photo ready. Complete Check In or Check Out now.');
+};
+function getEmployee(){let id=$('empId').value.trim(),pin=$('pin').value.trim();return db.employees.find(e=>e.id===id&&e.pin===pin)}
+function consumePhoto(){if(!freshPhoto||Date.now()-photoCapturedAt>60000){resetPhoto();say('Capture a new live photo. Photos expire after 60 seconds.',false);return null}let p=freshPhoto;resetPhoto();return p}
+$('inBtn').onclick=()=>{
+ let e=getEmployee();if(!e)return say('Invalid Employee ID or PIN.',false);
+ let d=day();if(d[e.id]?.checkIn&&!d[e.id]?.checkOut)return say('You are already checked in.',false);
+ if(d[e.id]?.checkIn&&d[e.id]?.checkOut)return say('Attendance is already completed for today.',false);
+ let photo=consumePhoto();if(!photo)return;
+ d[e.id]={checkIn:new Date().toISOString(),checkInPhoto:photo,checkOut:null,checkOutPhoto:null};
+ if(save()){render();say('Check-in saved with live photo at '+timeText(d[e.id].checkIn)+'.')}
+};
+$('outBtn').onclick=()=>{
+ let e=getEmployee();if(!e)return say('Invalid Employee ID or PIN.',false);
+ let r=day()[e.id];if(!r?.checkIn)return say('Please check in first.',false);if(r.checkOut)return say('You have already checked out.',false);
+ let photo=consumePhoto();if(!photo)return;
+ r.checkOut=new Date().toISOString();r.checkOutPhoto=photo;
+ if(save()){render();say('Check-out saved at '+timeText(r.checkOut)+'. Total: '+duration(r.checkIn,r.checkOut)+'.')}
+};
+function photoCell(data,label){let td=document.createElement('td');if(data){let b=document.createElement('button');b.className='photo-link';b.textContent='VIEW PHOTO';b.onclick=()=>{let w=window.open();if(w){w.document.write('<title>'+label+'</title><img style="max-width:100%;height:auto" src="'+data+'">')}else alert('Allow pop-ups to view the photo.')};td.appendChild(b)}else td.textContent='—';return td}
+function render(){
+ $('today').textContent=new Date().toLocaleDateString([],{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+ let d=day(),rows=$('attendanceRows'),working=0,done=0;rows.innerHTML='';
+ db.employees.forEach(e=>{
+  let r=d[e.id],status='NOT CHECKED IN',cls='idle',start='—',end='—',dur='—';
+  if(r?.checkIn){start=timeText(r.checkIn);if(r.checkOut){end=timeText(r.checkOut);dur=duration(r.checkIn,r.checkOut);status='COMPLETED';cls='completed';done++}else{dur=duration(r.checkIn,null);status='WORKING';cls='working';working++}}
+  let tr=document.createElement('tr');[e.name+' ('+e.id+')',start].forEach(x=>{let td=document.createElement('td');td.textContent=x;tr.appendChild(td)});
+  tr.appendChild(photoCell(r?.checkInPhoto,'Check-in photo'));let endTd=document.createElement('td');endTd.textContent=end;tr.appendChild(endTd);tr.appendChild(photoCell(r?.checkOutPhoto,'Check-out photo'));
+  [dur].forEach(x=>{let td=document.createElement('td');td.textContent=x;tr.appendChild(td)});
+  let td=document.createElement('td'),p=document.createElement('span');p.className='pill '+cls;p.textContent=status;td.appendChild(p);tr.appendChild(td);rows.appendChild(tr);
+ });
+ $('totalCount').textContent=db.employees.length;$('workingCount').textContent=working;$('doneCount').textContent=done;
+}
+$('addBtn').onclick=()=>{let id=$('newId').value.trim(),name=$('newName').value.trim(),pin=$('newPin').value.trim();if(!id||!name||pin.length<4)return alert('Enter an ID, name, and PIN with at least 4 characters.');if(db.employees.some(e=>e.id===id))return alert('Employee ID already exists.');db.employees.push({id,name,pin});if(save()){render();$('newId').value='';$('newName').value='';$('newPin').value='';say('Employee added.')}}
+function adminAuthorized(){if($('adminPin').value!==ADMIN_PIN){alert('Incorrect Admin PIN.');return false}return true}
+function deleteAttendance(keys,label){if(!adminAuthorized())return;const count=keys.length;if(!count)return alert('No attendance records found for '+label+'.');if(!confirm('Are you sure you want to permanently delete attendance data for '+label+'? Employee information will stay safe.'))return;keys.forEach(k=>delete db.days[k]);if(save()){render();$('adminPin').value='';alert('Attendance data deleted for '+label+'. Employee ID, Name, and PIN are محفوظ.')}}
+$('deleteDayBtn').onclick=()=>{const k=$('deleteDay').value;if(!k)return alert('Select a date first.');deleteAttendance(db.days[k]?[k]:[],k)};
+$('deleteMonthBtn').onclick=()=>{const m=$('deleteMonth').value;if(!m)return alert('Select a month first.');deleteAttendance(Object.keys(db.days).filter(k=>k.startsWith(m+'-')),m)};
+$('deleteYearBtn').onclick=()=>{const y=$('deleteYear').value;if(!/^\d{4}$/.test(y)||Number(y)<2000||Number(y)>2100)return alert('Enter a valid year.');deleteAttendance(Object.keys(db.days).filter(k=>k.startsWith(y+'-')),y)};
+$('deleteAllBtn').onclick=()=>deleteAttendance(Object.keys(db.days),'all dates');
+$('refreshBtn').onclick=()=>{if(confirm('Refresh and permanently clear ALL employee IDs, PINs, photos, and attendance records?')){try{localStorage.removeItem(KEY)}catch(e){};db={employees:[],days:{}};render();resetPhoto();alert('All data has been cleared. Add employees again.')}};render();setInterval(render,30000);
+</script></body></html>
